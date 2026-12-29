@@ -1,0 +1,21 @@
+# Build outputs
+build/
+**/build/
+.gradle/
+**/.gradle/
+.idea/
+*.iml
+
+# Local machine configuration
+local.properties
+**/local.properties
+
+# Packaged binaries
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# OS / editor
+.DS_Store
+Thumbs.db

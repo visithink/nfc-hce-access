@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HCE 门禁凭证页面（深色主题） -->
+    <color name="hce_page_bg">#0E1116</color>
+    <color name="hce_card_bg">#181C22</color>
+    <color name="hce_card_stroke">#2B313B</color>
+    <color name="hce_hero_start">#1C8E67</color>
+    <color name="hce_hero_end">#0E4F3A</color>
+    <color name="hce_hero_text">#FFFFFF</color>
+    <color name="hce_hero_subtext">#D9FFFFFF</color>
+    <color name="hce_hero_button_bg">#2EFFFFFF</color>
+    <color name="hce_accent">#2FAF80</color>
+    <color name="hce_accent_pressed">#248C66</color>
+    <color name="hce_on_accent">#FFFFFF</color>
+    <color name="hce_text_primary">#F2F4F7</color>
+    <color name="hce_text_secondary">#A5AEBB</color>
+    <color name="hce_text_tertiary">#798291</color>
+    <color name="hce_chip_bg">#15372B</color>
+    <color name="hce_chip_text">#82E3BE</color>
+    <color name="hce_input_bg">#12151B</color>
+    <color name="hce_input_stroke">#343C48</color>
+    <color name="hce_input_hint">#6F7887</color>
+    <color name="hce_scan_bg">#13291F</color>
+    <color name="hce_scan_stroke">#245C46</color>
+    <color name="hce_danger">#FF7B72</color>
+    <color name="hce_divider">#2A3039</color>
+    <color name="hce_outline_button_bg">#1B2028</color>
+    <color name="hce_ripple">#33FFFFFF</color>
+</resources>

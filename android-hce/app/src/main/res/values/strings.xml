@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">手机门禁凭证（HCE 演示）</string>
+    <string name="main_hint">将此手机贴近新门禁读头即可模拟绑定的门禁卡号。首次打开会生成设备密钥，将下方公钥登记到读头用户表后才能使用。</string>
+    <string name="card_no_label">绑定卡号（8 位十六进制 UID）</string>
+    <string name="save_card_no">保存卡号</string>
+    <string name="invalid_card_no">格式错误：需要 8 位十六进制，例如 4B65BB0E</string>
+    <string name="saved">已保存</string>
+    <string name="copy_pubkey">复制公钥</string>
+    <string name="copied">公钥已复制</string>
+    <string name="self_test">签名自检（演示）</string>
+    <string name="read_card">读取实体卡 UID 并绑定</string>
+    <string name="read_card_prompt">请将实体门禁卡贴近手机背面…</string>
+    <string name="read_card_ok">已读取卡号 %1$s，已绑定</string>
+    <string name="read_card_bad">仅支持 4 字节 UID 的 MIFARE Classic 卡</string>
+    <string name="nfc_unavailable">NFC 未开启或设备不支持</string>
+    <string name="loading">正在初始化密钥…</string>
+    <string name="hce_service_desc">手机门禁凭证</string>
+    <string name="hce_aid_group_desc">门禁凭证 AID</string>
+</resources>
