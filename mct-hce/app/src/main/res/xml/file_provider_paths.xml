@@ -28,4 +28,10 @@
     <files-path
         name="internal_uid_log"
         path="MifareClassicTool/" />
+    <external-files-path
+        name="hce_exports_external"
+        path="hce_exports/" />
+    <files-path
+        name="hce_exports_internal"
+        path="hce_exports/" />
 </paths>

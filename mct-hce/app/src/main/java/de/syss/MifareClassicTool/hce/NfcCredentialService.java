@@ -1,6 +1,7 @@
 package de.syss.MifareClassicTool.hce;
 
 import android.nfc.cardemulation.HostApduService;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -16,6 +17,10 @@ public class NfcCredentialService extends HostApduService {
 
     @Override
     public byte[] processCommandApdu(byte[] apdu, Bundle extras) {
+        // HCE 凭证依赖 AndroidKeyStore EC 密钥（API 23+），旧系统上直接返回内部错误。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return new byte[] { 0x6F, 0x00 };
+        }
         HceDebugLog.i(this, "READER_RX", HceProtocol.hex(apdu));
         byte[] resp = HceProtocol.process(this, apdu);
         HceDebugLog.i(this, "READER_TX", HceProtocol.hex(resp));

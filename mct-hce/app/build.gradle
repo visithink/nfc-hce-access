@@ -11,8 +11,8 @@ android {
         applicationId "com.visithink.mcthce"
         minSdk 19
         targetSdk 35
-        versionCode 76
-        versionName '4.3.1-hce-6'
+        versionCode 77
+        versionName '4.3.1-hce-7'
     }
 
     androidResources {

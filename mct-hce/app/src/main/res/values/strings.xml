@@ -762,7 +762,7 @@
     <string name="hce_hero_empty_meta">Tap "Add card" to get started</string>
     <string name="hce_cards_section">My access cards</string>
     <string name="hce_cards_count">%1$d card(s)</string>
-    <string name="hce_cards_tip">Tap a card to use it; tap "⋮" to copy its public key, edit or delete.</string>
+    <string name="hce_cards_tip">Tap a card to use it; tap "⋮" to copy its public key, export registration, edit or delete.</string>
     <string name="hce_add_card_button">+ Add card</string>
     <string name="hce_menu_more">More actions</string>
     <string name="hce_menu_set_active">Use this card</string>
@@ -810,4 +810,40 @@
     <string name="home_tools_desc">More handy tools</string>
     <string name="home_help_desc">Help and information</string>
 
+    <!-- hce-7: API 23 compatibility / reader registration export / diagnostics -->
+    <string name="hce_requires_android_m">HCE access credentials require Android 6.0 or newer. M1 card tools still work on this device.</string>
+    <string name="hce_menu_export_registration">Export reader registration</string>
+    <string name="hce_export_title">Reader registration package</string>
+    <string name="hce_export_subtitle">Write the single-user table JSON below into the reader user table:</string>
+    <string name="hce_export_keyid">keyId: %1$s</string>
+    <string name="hce_export_copy_json">Copy JSON</string>
+    <string name="hce_export_share">Export / Share</string>
+    <string name="hce_export_copied">Registration JSON copied</string>
+    <string name="hce_export_saved">Exported to: %1$s</string>
+    <string name="hce_export_failed">Export failed: %1$s</string>
+    <string name="hce_export_share_title">Share reader registration</string>
+    <string name="hce_close">Close</string>
+    <string name="hce_share_unavailable">No app available to share</string>
+    <string name="hce_diagnostics_button">Diagnostics log / reader debugging</string>
+    <string name="hce_diag_title">Diagnostics &amp; logs</string>
+    <string name="hce_diag_info_title">Current credential</string>
+    <string name="hce_diag_no_card">No access card yet</string>
+    <string name="hce_diag_aid">AID: %1$s</string>
+    <string name="hce_diag_loading">Loading…</string>
+    <string name="hce_diag_log_title">HCE interaction log</string>
+    <string name="hce_diag_log_empty">No logs yet. Tap the phone on the reader or run the self-test once to generate entries.</string>
+    <string name="hce_diag_log_lines">%1$d lines</string>
+    <string name="hce_diag_log_truncated">Showing recent entries only; copy/share exports the full log</string>
+    <string name="hce_diag_note">Logs include card numbers, nonces and signatures for reader debugging only. Do not share publicly.</string>
+    <string name="hce_diag_refresh">Refresh</string>
+    <string name="hce_diag_copy_log">Copy log</string>
+    <string name="hce_diag_share_log">Share log</string>
+    <string name="hce_diag_clear_log">Clear log</string>
+    <string name="hce_diag_clear_confirm_title">Clear log</string>
+    <string name="hce_diag_clear_confirm_msg">Clear all HCE interaction logs?</string>
+    <string name="hce_diag_cleared">Log cleared</string>
+    <string name="hce_diag_clear_failed">Failed to clear log</string>
+    <string name="hce_diag_log_copied">Log copied</string>
+    <string name="hce_diag_no_log">No log to share</string>
+    <string name="hce_diag_share_title">Share HCE diagnostics log</string>
 </resources>

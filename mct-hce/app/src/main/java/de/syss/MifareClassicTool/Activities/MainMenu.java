@@ -695,6 +695,12 @@ public class MainMenu extends AppCompatActivity {
      * Open the HCE access credential screen (added for HCE fork).
      */
     public void onShowHce(View view) {
+        // HCE 凭证依赖 AndroidKeyStore EC 密钥（API 23+），低版本仅提示，M1 卡工具不受影响。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            Toast.makeText(this, R.string.hce_requires_android_m,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         Intent intent = new Intent(this, HceCredentialActivity.class);
         startActivity(intent);
     }

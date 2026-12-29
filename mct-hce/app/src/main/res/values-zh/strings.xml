@@ -536,7 +536,7 @@
     <string name="hce_hero_empty_meta">点击「添加门禁卡」开始</string>
     <string name="hce_cards_section">我的门禁卡</string>
     <string name="hce_cards_count">%1$d 张</string>
-    <string name="hce_cards_tip">点击卡片设为当前使用；「⋮」可复制公钥、编辑或删除</string>
+    <string name="hce_cards_tip">点击卡片设为当前使用；「⋮」可复制公钥、导出登记包、编辑或删除</string>
     <string name="hce_add_card_button">＋ 添加门禁卡</string>
     <string name="hce_menu_more">更多操作</string>
     <string name="hce_menu_set_active">设为当前使用</string>
@@ -584,4 +584,40 @@
     <string name="home_tools_desc">更多实用小工具</string>
     <string name="home_help_desc">使用说明与帮助</string>
 
+    <!-- hce-7: API 23 兼容提示 / 读头登记包导出 / 诊断日志页 -->
+    <string name="hce_requires_android_m">HCE 门禁凭证需要 Android 6.0 及以上系统；M1 卡工具仍可正常使用。</string>
+    <string name="hce_menu_export_registration">导出读头登记包</string>
+    <string name="hce_export_title">读头登记包</string>
+    <string name="hce_export_subtitle">将下面的单用户表 JSON 写入读头用户表：</string>
+    <string name="hce_export_keyid">keyId：%1$s</string>
+    <string name="hce_export_copy_json">复制 JSON</string>
+    <string name="hce_export_share">导出 / 分享</string>
+    <string name="hce_export_copied">登记包 JSON 已复制</string>
+    <string name="hce_export_saved">已导出到：%1$s</string>
+    <string name="hce_export_failed">导出失败：%1$s</string>
+    <string name="hce_export_share_title">分享读头登记包</string>
+    <string name="hce_close">关闭</string>
+    <string name="hce_share_unavailable">没有可用的分享应用</string>
+    <string name="hce_diagnostics_button">诊断日志 / 读头联调</string>
+    <string name="hce_diag_title">诊断与日志</string>
+    <string name="hce_diag_info_title">当前凭证</string>
+    <string name="hce_diag_no_card">暂无门禁卡</string>
+    <string name="hce_diag_aid">AID：%1$s</string>
+    <string name="hce_diag_loading">读取中…</string>
+    <string name="hce_diag_log_title">HCE 交互日志</string>
+    <string name="hce_diag_log_empty">暂无日志。用手机贴近读头或在凭证页执行一次自检后，这里会出现记录。</string>
+    <string name="hce_diag_log_lines">%1$d 行</string>
+    <string name="hce_diag_log_truncated">仅显示最近内容，复制/分享会导出完整日志</string>
+    <string name="hce_diag_note">日志包含卡号、nonce 与签名，仅用于读头联调排障，请勿公开分享。</string>
+    <string name="hce_diag_refresh">刷新</string>
+    <string name="hce_diag_copy_log">复制日志</string>
+    <string name="hce_diag_share_log">分享日志</string>
+    <string name="hce_diag_clear_log">清空日志</string>
+    <string name="hce_diag_clear_confirm_title">清空日志</string>
+    <string name="hce_diag_clear_confirm_msg">确定清空全部 HCE 交互日志？</string>
+    <string name="hce_diag_cleared">日志已清空</string>
+    <string name="hce_diag_clear_failed">清空日志失败</string>
+    <string name="hce_diag_log_copied">日志已复制</string>
+    <string name="hce_diag_no_log">暂无日志可分享</string>
+    <string name="hce_diag_share_title">分享 HCE 诊断日志</string>
 </resources>

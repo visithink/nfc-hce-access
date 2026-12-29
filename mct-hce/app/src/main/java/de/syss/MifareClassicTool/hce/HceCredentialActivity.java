@@ -13,6 +13,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.os.Build;
@@ -39,7 +40,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.AlgorithmParameters;
@@ -118,6 +123,12 @@ public class HceCredentialActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            Toast.makeText(this, R.string.hce_requires_android_m,
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
 
         ScrollView scroll = new ScrollView(this);
@@ -275,6 +286,22 @@ public class HceCredentialActivity extends AppCompatActivity {
         });
         root.addView(selfTestBtn, slp);
 
+        // ---------- 诊断日志入口 ----------
+        TextView diagBtn = buildButton(getString(R.string.hce_diagnostics_button),
+                R.color.hce_outline_button_bg, R.color.hce_text_secondary,
+                R.color.hce_card_stroke, 1, 12, 12, 11, 13f);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = dp(10);
+        diagBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(HceCredentialActivity.this,
+                        HceDiagnosticsActivity.class));
+            }
+        });
+        root.addView(diagBtn, dlp);
+
         selfTestView = new TextView(this);
         selfTestView.setTextSize(11.5f);
         selfTestView.setTypeface(Typeface.MONOSPACE);
@@ -312,7 +339,7 @@ public class HceCredentialActivity extends AppCompatActivity {
                 for (CredentialStore.Card c : CredentialStore.listCards(ctx)) {
                     String kid;
                     try {
-                        kid = CredentialStore.toHex(CredentialStore.keyId(c.alias));
+                        kid = CredentialStore.keyIdHex(ctx, c);
                     } catch (Exception e) {
                         kid = "ERR";
                     }
@@ -321,7 +348,7 @@ public class HceCredentialActivity extends AppCompatActivity {
                 String kid = null;
                 if (active != null) {
                     try {
-                        kid = CredentialStore.toHex(CredentialStore.keyId(active.alias));
+                        kid = CredentialStore.keyIdHex(ctx, active);
                     } catch (Exception e) {
                         kid = "ERR";
                     }
@@ -502,8 +529,9 @@ public class HceCredentialActivity extends AppCompatActivity {
             popup.getMenu().add(0, 1, 0, R.string.hce_menu_set_active);
         }
         popup.getMenu().add(0, 2, 1, R.string.hce_menu_copy_pubkey);
-        popup.getMenu().add(0, 3, 2, R.string.hce_menu_edit);
-        popup.getMenu().add(0, 4, 3, R.string.hce_menu_delete);
+        popup.getMenu().add(0, 3, 2, R.string.hce_menu_export_registration);
+        popup.getMenu().add(0, 4, 3, R.string.hce_menu_edit);
+        popup.getMenu().add(0, 5, 4, R.string.hce_menu_delete);
         popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
@@ -515,9 +543,12 @@ public class HceCredentialActivity extends AppCompatActivity {
                         copyPubKey(row.card);
                         return true;
                     case 3:
-                        showEditDialog(row.card);
+                        exportRegistrationPackage(row.card);
                         return true;
                     case 4:
+                        showEditDialog(row.card);
+                        return true;
+                    case 5:
                         confirmDelete(row.card);
                         return true;
                 }
@@ -1112,6 +1143,155 @@ public class HceCredentialActivity extends AppCompatActivity {
                 }
             }
         }).start();
+    }
+
+    private void exportRegistrationPackage(final CredentialStore.Card card) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Context ctx = getApplicationContext();
+                    final String keyId = CredentialStore.keyIdHex(ctx, card);
+                    final String pubKey = CredentialStore.toHex(
+                            CredentialStore.publicKeyRaw(card.alias));
+                    final String json = HceRegistration.buildPackage(
+                            card.name, card.cardNo, keyId, pubKey,
+                            HceRegistration.nowIso8601(),
+                            HceRegistration.defaultValidUntil());
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) return;
+                            showRegistrationDialog(card, keyId, json);
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(HceCredentialActivity.this,
+                                    getString(R.string.hce_export_failed,
+                                            String.valueOf(e.getMessage())),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void showRegistrationDialog(final CredentialStore.Card card,
+                                        String keyId, final String json) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(14), dp(20), dp(6));
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText(getString(R.string.hce_export_subtitle)
+                + "\n" + card.name + " · " + card.cardNo);
+        subtitle.setTextSize(12.5f);
+        subtitle.setTextColor(color(R.color.hce_text_secondary));
+        box.addView(subtitle);
+
+        TextView meta = new TextView(this);
+        meta.setText(getString(R.string.hce_export_keyid, keyId));
+        meta.setTextSize(11.5f);
+        meta.setTypeface(Typeface.MONOSPACE);
+        meta.setTextColor(color(R.color.hce_text_secondary));
+        meta.setPadding(0, dp(6), 0, dp(8));
+        box.addView(meta);
+
+        ScrollView scroll = new ScrollView(this);
+        TextView jsonView = new TextView(this);
+        jsonView.setText(json);
+        jsonView.setTextSize(11.5f);
+        jsonView.setTypeface(Typeface.MONOSPACE);
+        jsonView.setTextColor(color(R.color.hce_text_primary));
+        jsonView.setTextIsSelectable(true);
+        jsonView.setPadding(dp(10), dp(10), dp(10), dp(10));
+        jsonView.setBackground(roundRect(color(R.color.hce_input_bg),
+                color(R.color.hce_card_stroke), dp(1), dp(10)));
+        scroll.addView(jsonView, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(210));
+        box.addView(scroll, slp);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.hce_export_title)
+                .setView(box)
+                .setPositiveButton(R.string.hce_export_share, null)
+                .setNeutralButton(R.string.hce_export_copy_json, null)
+                .setNegativeButton(R.string.hce_close, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                styleDialogWindow(dialog);
+                dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                exportAndShareRegistration(card, json);
+                            }
+                        });
+                dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                ClipboardManager cm = (ClipboardManager)
+                                        getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null) {
+                                    cm.setPrimaryClip(ClipData.newPlainText(
+                                            "HCE读头登记-" + card.cardNo, json));
+                                }
+                                Toast.makeText(HceCredentialActivity.this,
+                                        R.string.hce_export_copied,
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        });
+            }
+        });
+        dialog.show();
+    }
+
+    private void exportAndShareRegistration(final CredentialStore.Card card, final String json) {
+        final File file;
+        try {
+            File base = getExternalFilesDir(null);
+            if (base == null) base = getFilesDir();
+            File dir = new File(base, "hce_exports");
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new IOException("cannot create hce_exports");
+            }
+            file = new File(dir, "HCE读头登记-" + card.cardNo + ".json");
+            try (FileOutputStream out = new FileOutputStream(file, false)) {
+                out.write(json.getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.hce_export_failed,
+                    String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, getString(R.string.hce_export_saved,
+                file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+        try {
+            Uri uri = FileProvider.getUriForFile(this,
+                    getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("application/json");
+            send.putExtra(Intent.EXTRA_SUBJECT, "HCE读头登记-" + card.cardNo);
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.putExtra(Intent.EXTRA_TEXT, json);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send,
+                    getString(R.string.hce_export_share_title)));
+        } catch (Exception e) {
+            // 分享面板不可用不影响文件已导出，路径已通过 Toast 提示。
+            Toast.makeText(this, R.string.hce_share_unavailable,
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     // =====================================================================================

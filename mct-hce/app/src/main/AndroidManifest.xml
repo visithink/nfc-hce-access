@@ -219,6 +219,13 @@
             android:exported="false"
             android:label="@string/title_activity_hce_credential" />
 
+        <activity
+            android:name=".hce.HceDiagnosticsActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:label="@string/hce_diag_title"
+            android:parentActivityName=".hce.HceCredentialActivity" />
+
         <service
             android:name=".hce.NfcCredentialService"
             android:exported="true"

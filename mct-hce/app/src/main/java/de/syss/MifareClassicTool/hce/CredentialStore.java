@@ -42,6 +42,7 @@ final class CredentialStore {
     private static final String FIELD_CARD_NO = "cardno";
     private static final String FIELD_ALIAS = "alias";
     private static final String FIELD_COUNTER = "counter";
+    private static final String FIELD_KEY_ID = "keyid";
 
     static final String DEFAULT_CARD_NO = "4B65BB0E";
     static final String DOMAIN = "HCE-ACCESS-V1";
@@ -74,13 +75,16 @@ final class CredentialStore {
         final String cardNo;
         final String alias;
         final int counter;
+        /** 缓存的 keyId 十六进制（16 字符）；旧数据首次访问时计算并回填。 */
+        final String keyIdHex;
 
-        Card(String id, String name, String cardNo, String alias, int counter) {
+        Card(String id, String name, String cardNo, String alias, int counter, String keyIdHex) {
             this.id = id;
             this.name = name;
             this.cardNo = cardNo;
             this.alias = alias;
             this.counter = counter;
+            this.keyIdHex = keyIdHex;
         }
     }
 
@@ -109,14 +113,23 @@ final class CredentialStore {
         if (oldNo == null) oldNo = DEFAULT_CARD_NO;
         int oldCounter = p.getInt(PREF_LEGACY_COUNTER, 0);
         String id = "legacy";
-        p.edit()
+        String legacyKid = null;
+        try {
+            legacyKid = toHex(keyId(LEGACY_ALIAS));
+        } catch (Exception ignored) {
+            // 旧密钥异常时留空，后续访问会再次尝试计算。
+        }
+        SharedPreferences.Editor ed = p.edit()
                 .putString(PREF_IDS, id)
                 .putString(fieldKey(id, FIELD_NAME), "默认门禁卡")
                 .putString(fieldKey(id, FIELD_CARD_NO), oldNo)
                 .putString(fieldKey(id, FIELD_ALIAS), LEGACY_ALIAS)
                 .putInt(fieldKey(id, FIELD_COUNTER), oldCounter)
-                .putString(PREF_ACTIVE, id)
-                .commit();
+                .putString(PREF_ACTIVE, id);
+        if (legacyKid != null) {
+            ed.putString(fieldKey(id, FIELD_KEY_ID), legacyKid);
+        }
+        ed.commit();
     }
 
     static synchronized List<Card> listCards(Context context) {
@@ -132,7 +145,9 @@ final class CredentialStore {
             if (alias == null || cardNo == null) continue;
             String name = p.getString(fieldKey(id, FIELD_NAME), "门禁卡");
             int counter = p.getInt(fieldKey(id, FIELD_COUNTER), 0);
-            cards.add(new Card(id, name, cardNo, alias, counter));
+            String kid = p.getString(fieldKey(id, FIELD_KEY_ID), null);
+            if (!isKeyIdHex(kid)) kid = null;
+            cards.add(new Card(id, name, cardNo, alias, counter, kid));
         }
         return cards;
     }
@@ -186,6 +201,7 @@ final class CredentialStore {
         String alias = "hce_key_" + id;
         // 先生成密钥，失败则不做任何持久化
         ensureKey(alias);
+        String kid = toHex(keyId(alias));
 
         String cleanName = name == null ? "" : name.trim();
         if (cleanName.isEmpty()) cleanName = "门禁卡 " + nextIndex;
@@ -195,12 +211,13 @@ final class CredentialStore {
                 .putString(fieldKey(id, FIELD_NAME), cleanName)
                 .putString(fieldKey(id, FIELD_CARD_NO), normalized)
                 .putString(fieldKey(id, FIELD_ALIAS), alias)
-                .putInt(fieldKey(id, FIELD_COUNTER), 0);
+                .putInt(fieldKey(id, FIELD_COUNTER), 0)
+                .putString(fieldKey(id, FIELD_KEY_ID), kid);
         if (p.getString(PREF_ACTIVE, null) == null) {
             ed.putString(PREF_ACTIVE, id);
         }
         ed.commit();
-        return new Card(id, cleanName, normalized, alias, 0);
+        return new Card(id, cleanName, normalized, alias, 0, kid);
     }
 
     /** 修改卡片名称/卡号；卡号非法或与其他卡片重复返回 false。 */
@@ -250,7 +267,8 @@ final class CredentialStore {
                 .remove(fieldKey(id, FIELD_NAME))
                 .remove(fieldKey(id, FIELD_CARD_NO))
                 .remove(fieldKey(id, FIELD_ALIAS))
-                .remove(fieldKey(id, FIELD_COUNTER));
+                .remove(fieldKey(id, FIELD_COUNTER))
+                .remove(fieldKey(id, FIELD_KEY_ID));
         if (id.equals(p.getString(PREF_ACTIVE, null))) {
             if (remainingIds.isEmpty()) {
                 ed.remove(PREF_ACTIVE);
@@ -310,10 +328,18 @@ final class CredentialStore {
         return out;
     }
 
+    /** 优先返回缓存的 keyId 十六进制；旧数据无缓存时计算一次并写回 prefs。 */
+    static synchronized String keyIdHex(Context context, Card card) throws Exception {
+        if (isKeyIdHex(card.keyIdHex)) return card.keyIdHex;
+        String kid = toHex(keyId(card.alias));
+        prefs(context).edit().putString(fieldKey(card.id, FIELD_KEY_ID), kid).apply();
+        return kid;
+    }
+
     static synchronized Info getInfo(Context context) throws Exception {
         Card card = getActiveCard(context);
         if (card == null) throw new IllegalStateException("no active card");
-        return new Info(keyId(card.alias), card.counter);
+        return new Info(hexToBytes(keyIdHex(context, card)), card.counter);
     }
 
     /**
@@ -324,11 +350,15 @@ final class CredentialStore {
     static synchronized SignResult signChallenge(Context context, byte[] nonce) throws Exception {
         Card card = getActiveCard(context);
         if (card == null) throw new IllegalStateException("no active card");
+        byte[] keyId = hexToBytes(keyIdHex(context, card));
         PrivateKey priv = ensureKey(card.alias);
-        byte[] keyId = keyId(card.alias);
         SharedPreferences p = prefs(context);
         String counterKey = fieldKey(card.id, FIELD_COUNTER);
-        int counter = p.getInt(counterKey, 0) + 1;
+        int prevCounter = p.getInt(counterKey, 0);
+        if (prevCounter < 0 || prevCounter == Integer.MAX_VALUE) {
+            throw new IllegalStateException("counter overflow");
+        }
+        int counter = prevCounter + 1;
         byte[] counterBytes = new byte[] {
                 (byte) (counter >>> 24),
                 (byte) (counter >>> 16),
@@ -353,6 +383,24 @@ final class CredentialStore {
             sb.append(String.format("%02X", b & 0xFF));
         }
         return sb.toString();
+    }
+
+    private static boolean isKeyIdHex(String value) {
+        return value != null && value.matches("^[0-9A-F]{16}$");
+    }
+
+    private static byte[] hexToBytes(String hex) {
+        if (hex == null || (hex.length() & 1) != 0) {
+            throw new IllegalArgumentException("invalid hex");
+        }
+        byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            int hi = Character.digit(hex.charAt(i * 2), 16);
+            int lo = Character.digit(hex.charAt(i * 2 + 1), 16);
+            if (hi < 0 || lo < 0) throw new IllegalArgumentException("invalid hex");
+            out[i] = (byte) ((hi << 4) | lo);
+        }
+        return out;
     }
 
     private static byte[] toFixed32(BigInteger value) {

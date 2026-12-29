@@ -6,7 +6,7 @@
 
 | 项 | 修改 |
 |---|---|
-| 应用标识 | `applicationId` 改为 `com.visithink.mcthce`（可与原版 MCT 共存，避免签名冲突）；`versionCode 76`，`versionName 4.3.1-hce-6` |
+| 应用标识 | `applicationId` 改为 `com.visithink.mcthce`（可与原版 MCT 共存，避免签名冲突）；`versionCode 77`，`versionName 4.3.1-hce-7` |
 | 构建 | AGP `9.2.0 → 9.3.1`，使用本机 Gradle 9.5.0 构建；`gradle.properties` 增加 `android.overridePathCheck=true` 以支持中文路径 |
 | 新源码包 | `app/src/main/java/de/syss/MifareClassicTool/hce/`：`HceProtocol.java`（APDU 协议）、`CredentialStore.java`（多卡片存储；每卡独立 AndroidKeyStore P-256 密钥/keyId/计数器）、`NfcCredentialService.java`（HostApduService）、`HceCredentialActivity.java`（多卡片凭证界面） |
 | 入口 | 首页 `activity_main_menu.xml` 改为卡片式布局：顶部绿色渐变 HCE 主入口 + 「M1 卡工具」2 列卡片（沿用原 `buttonMain*` id 与 `MainMenu` 点击方法）；`MainMenu.java` 新增 `onShowHce(View)` |
@@ -41,13 +41,14 @@ $env:JAVA_HOME = "D:\softwaresystem\language\java\jdk-21.0.11"
 
 | 验证项 | 结果 |
 |---|---|
-| 构建 | `BUILD SUCCESSFUL`（Gradle 9.5.0 + AGP 9.3.1，`4.3.1-hce-6`） |
+| 构建 | `BUILD SUCCESSFUL`（Gradle 9.5.0 + AGP 9.3.1，`4.3.1-hce-7`） |
 | 安装 | `adb install -r` Success；旧独立版 `com.example.hceaccess` 已卸载避免同 AID 冲突 |
 | `dumpsys nfc` | `com.visithink.mcthce/...NfcCredentialService` 已注册，AID `F057454947414E47` |
 | 首页 UI（hce-4） | 顶部绿色渐变「HCE 门禁凭证」主入口 + 「M1 卡工具」2 列 6 张卡片（绿色线性图标 badge、标题、副说明），底部居中版本文案；深色/浅色主题截图正常（`screenshots/mct_home_v4_dark.png`、`mct_home_v4_light.png`） |
 | 首页入口验证 | 依次点击验证：HCE 主卡片 → `HceCredentialActivity`；读标签 → `KeyMapCreator`；写标签 → `WriteTag`；分析转储 → `FileChooser`；密钥文件 → `FileChooser`；工具 → 弹出「可用的工具」上下文菜单；帮助信息 → `HelpAndInfo`；全部无崩溃（`mct_home_v4_tools.png`） |
-| 主菜单版本 | 首页底部显示 `App 版本: 4.3.1-hce-6`；首页重启后 HCE 页正常显示当前卡片 |
+| 主菜单版本 | 首页底部显示 `App 版本: 4.3.1-hce-7`；首页重启后 HCE 页正常显示当前卡片 |
 | hce-6 取消捐赠弹窗 | 从 `MainMenu` 启动链彻底移除 `DonateDialog` 节点、`createDonateDialog()`、`mDonateDialogWasShown` 状态保存及 `res/layout/dialog_donate.xml`；覆盖安装 versionCode 76（版本号变化，原会触发弹窗）后连续启动两次均直接进入首页，无任何捐赠/更新弹窗，HCE 卡片数据保留。 |
+| hce-7 三项优化 | ① **API 23 兼容**：`MainMenu.onShowHce` 与 `HceCredentialActivity.onCreate` 对 `SDK_INT < 23` 提示并返回，`NfcCredentialService` 在旧系统直接返回 `6F00`（M1 工具不受影响）；② **keyId 缓存 + 异步日志**：`CredentialStore` 新增 `keyid` 字段持久化缓存，旧卡首次打开自动回填；`HceDebugLog` 改为单线程有界队列异步写 `files/hce_reader.log`（不再阻塞 NFC 回调）；③ **登记包导出 + 诊断页**：卡片菜单新增「导出读头登记包」，生成与 `docs/protocol.md` 一致的单用户表 JSON，可复制或导出到 `Android/data/com.visithink.mcthce/files/hce_exports/HCE读头登记-<卡号>.json` 并分享；凭证页底部新增「诊断日志 / 读头联调」进入 `HceDiagnosticsActivity`，支持刷新/复制/分享/清空日志。真机（Android 13，versionCode 77）验证：`hce_access.xml` 回填 `c_k717cc463c3_keyid=0EA20751CFF47FE4`；自检 `ALL PASS`（counter 3）后日志异步落盘 6 行 960 字节；登记包 JSON 的 `keyId/cardNo/pubKey/validUntil` 与原登记资料一致；导出文件 418 字节并拉起系统分享面板；诊断页显示当前凭证、6 行日志、复制/分享/清空（清空后文件删除且显示 0 行）正常。Android 6.0 以下无实机，仅完成静态检查。 |
 | 旧单卡迁移 | 升级后自动生成「默认门禁卡」：卡号 `4B65BB0E`、`keyId=1CE8107A96261187`（复用旧密钥，未变） |
 | hce-3 主界面 | 顶部渐变当前卡片 + 「我的门禁卡（1 张）」+ 圆角卡片（当前卡绿色描边和「当前使用」chip）+ 右上角「＋ 添加门禁卡」+ 底部自检入口；深色/浅色主题截图均正常（`screenshots/mct_hce_v3_main.png`、`mct_hce_v3_light.png`） |
 | hce-3 添加弹窗 | 「＋ 添加门禁卡」弹窗含名称选填、大块「贴近实体门禁卡读取」区域、手动 UID 输入+粘贴按钮；非法 UID 提示「格式错误：需要 8 位十六进制，例如 4B65BB0E」；点贴卡区域进入「正在感应…请将实体卡贴近手机背面」等待态并显示进度圈，取消后停止 reader mode（`mct_hce_v3_add.png`、`mct_hce_v3_scan.png`） |
