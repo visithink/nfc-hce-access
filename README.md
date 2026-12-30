@@ -77,7 +77,7 @@ $env:JAVA_HOME = "D:\softwaresystem\language\java\jdk-21.0.11"   # 需要完整 
 
 ## MifareClassicTool（MCT）fork：二合一管理端
 
-- 用户确认接受 GPLv3 后，已把 MCT master 复制为 `mct-hce/` 并完成 HCE 模块整合：应用 ID `com.visithink.mcthce`、版本 `4.3.1-hce-7`，主菜单新增「HCE 门禁凭证」入口。
+- 用户确认接受 GPLv3 后，已把 MCT master 复制为 `mct-hce/` 并完成 HCE 模块整合：应用 ID `com.visithink.mcthce`、版本 `4.3.1-hce-8`，主菜单新增「HCE 门禁凭证」入口。
 - 首页 UI 已卡片化：顶部绿色渐变 HCE 主入口 + 「M1 卡工具」2 列 6 张圆角卡片（绿色线性图标、标题、副说明，深浅色适配）；原主页面的读标签/写标签/转储编辑/密钥/工具/帮助入口与逻辑全部保留并逐一点击验证。
 - 凭证页已升级为**多卡片管理**：可添加多张门禁卡片（手动输入/粘贴卡号或贴实体卡 UID 添加），每张卡片有独立 AndroidKeyStore 密钥/keyId/计数器；HCE 使用当前选中卡片应答，旧单卡数据自动迁移为「默认门禁卡」。
 - 4.3.1-hce-3 完成添加门禁卡片 UI 与交互重构：顶部渐变「当前使用」卡片、列表整卡点击切换当前、卡片右上角「⋮」归拢复制公钥/编辑/删除；「＋ 添加门禁卡」弹窗内以「贴近实体门禁卡读取」为主操作，辅以手动输入与剪贴板粘贴；添加后自动设为当前，重复卡号自动切换并提示；适配浅/深色主题。
@@ -86,6 +86,7 @@ $env:JAVA_HOME = "D:\softwaresystem\language\java\jdk-21.0.11"   # 需要完整 
 - 4.3.1-hce-5 新增 HCE 读头联调日志：`NfcCredentialService` 记录每次 `READER_RX`/`READER_TX` 原始 APDU 和 `READER_OFF`，`HceProtocol` 记录 `SELECT_AID`/`GET_INFO`/`CHALLENGE_OK`（nonce、keyId、counter、sigLen、sig、activeCard）及拒绝原因（锁屏 6982、长度错误、AID 不匹配、不支持指令、异常）；同时输出 logcat tag `HceReader` 并持久化到 `files/hce_reader.log`（循环保留最近约 128 KB，可用 `adb shell run-as com.visithink.mcthce cat files/hce_reader.log` 导出）。读头固件侧的日志埋点、示例代码和联调对照表见 `docs/reader-firmware.md` 第 8 节。
 - 4.3.1-hce-6 完全取消原版 MCT 每次启动/版本变化时弹出的「MIFARE Classic Tool 更新啦！/ 捐赠」对话框：移除 `MainMenu` 的 `DonateDialog` 启动节点、`createDonateDialog()`、相关状态保存与 `res/layout/dialog_donate.xml`，启动链直接进入主界面。真机覆盖安装 76 后连续启动两次均无弹窗，首页正常显示，HCE 卡片数据保留。
 - 4.3.1-hce-7 三项优化：① API 23 兼容：HCE 依赖 AndroidKeyStore EC 密钥，Android 6.0 以下隐藏/拦截 HCE 入口并提示，`NfcCredentialService` 直接返回 `6F00`，M1 卡工具仍可用（minSdk 保持 19）；② keyId 缓存 + 异步日志：每张卡 keyId 持久化缓存（`c_<id>_keyid`），老数据首次打开自动回填，刷卡不再重复加载证书；`hce_reader.log` 改为单线程有界队列异步落盘，不阻塞 NFC 应答；③ 读头登记包导出 + App 内诊断页：卡片「⋮」新增「导出读头登记包」（单用户表 JSON，可复制/保存为 `hce_exports/HCE读头登记-<卡号>.json` 并分享），凭证页新增「诊断日志 / 读头联调」进入诊断页，可查看当前凭证/计数器、查看/复制/分享/清空日志。真机（Android 13）已验证：keyId 缓存回填、自检 `ALL PASS` 且异步日志落盘 6 行、导出 JSON 字段与公钥核对一致、诊断页显示/复制/分享/清空正常；Android 6.0 以下兼容分支仅静态检查，未在旧系统实机验证。
+- 4.3.1-hce-8 新增只读 NDEF Type 4 Tag（与门禁自定义 AID 共存）：`apduservice_hce.xml` 增加 `D2760000850101`（CC 文件 `E103`，NDEF 文件 `E104`），`NdefEmulator` 实现 `SELECT AID → SELECT CC/READ BINARY → SELECT NDEF/READ BINARY` 只读流程，写入请求返回 `6982`；NDEF Text 记录内容为当前激活卡片的「卡名 / 卡号 / keyId」，不含私钥或签名。iPhone/普通支持 NDEF 的 NFC 读卡器现在可读取该文本，但 M1 门禁读头仍无法识别（Android HCE 不能模拟 M1 UID/Crypto1）。真机（Sony SO-51C / Android 14，versionCode 78）验证：`dumpsys nfc` 已注册 `D2760000850101` 并进入 AID 路由表；App 内自检 `ALL PASS`，新增 `NDEF -> len=78, cardNo=OK [OK]`；未在真实 iPhone 上实测 NDEF 读取。
 - 2026-12-29 实体复制卡实测：读得 UID `DEE379A0`、0 块 `DEE379A0E4080400038DE4425714DC1D`，1～15 扇区全 0/默认密钥；用「克隆 UID」写 0 块（目标 `4B65BB0E9B080400475955D141103607`）后复读 UID 仍 `DEE379A0`，NFC 底层日志 `NxpHal: Mifare Error in payload response`，说明该卡 0 块只读/不可改写（非 Gen2 魔术卡），无法靠写卡变成 `4B65BB0E`。改用手机 HCE 方案，读头登记信息见主目录 `HCE读头登记-4B65BB0E.txt`。
 - 原 MCT 评估结论保留如下（已因用户明确选择二合一而转为 fork 实施）：
 

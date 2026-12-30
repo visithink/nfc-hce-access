@@ -7,5 +7,7 @@
         android:category="other"
         android:description="@string/hce_aid_group_desc">
         <aid-filter android:name="F057454947414E47" />
+        <!-- NFC Forum NDEF Type 4 Tag（只读文本：卡号 / keyId / 名称） -->
+        <aid-filter android:name="D2760000850101" />
     </aid-group>
 </host-apdu-service>

@@ -156,6 +156,8 @@ static void wiegand_send_34(uint32_t card) {
 
 手机端 `4.3.1-hce-5` 起已内置持久化交互日志：每次刷手机写入 `files/hce_reader.log`（同时输出 logcat tag `HceReader`），记录 `READER_RX/READER_TX` 原始 APDU、`SELECT_AID`、`GET_INFO`、`CHALLENGE_OK`（nonce/keyId/counter/sigLen/sig/activeCard）、`CHALLENGE` 拒绝原因（如锁屏 6982、长度错误）和 `READER_OFF`。可用 `adb shell run-as com.visithink.mcthce cat files/hce_reader.log` 导出。`4.3.1-hce-7` 起日志改为后台队列异步落盘（不阻塞 NFC 应答），并可在 App 的「HCE 门禁凭证 → 诊断日志 / 读头联调」页直接查看、复制、分享和清空。
 
+`4.3.1-hce-8` 起同一 HCE 服务额外注册了 NFC Forum NDEF Type 4 Tag AID `D2760000850101`，普通 NDEF 读卡器/iPhone 可以读到当前卡的文本信息（卡名、卡号、keyId）。该 AID 与本项目读头使用的 `F057454947414E47` 互不影响：HCE 读头仍按第 4 节 SELECT AID → CHALLENGE → 验签流程工作；M1 门禁读头仍不会识别手机。
+
 读头固件建议同样输出结构化日志（UART 115200 + 可选 Flash 环形缓冲），每个分支都带明确原因码，避免只显示“失败”：
 
 ```c

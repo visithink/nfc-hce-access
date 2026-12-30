@@ -526,7 +526,7 @@
     <string name="hce_read_card_bad">仅支持 4 字节 UID 的 MIFARE Classic 卡</string>
     <string name="hce_nfc_unavailable">NFC 未开启或设备不支持</string>
     <string name="hce_service_desc">HCE 门禁凭证</string>
-    <string name="hce_aid_group_desc">门禁凭证 AID</string>
+    <string name="hce_aid_group_desc">门禁凭证与只读 NDEF</string>
 
     <!-- HCE 凭证 UI 优化版新增 -->
     <string name="hce_current_label">当前使用</string>
@@ -536,7 +536,7 @@
     <string name="hce_hero_empty_meta">点击「添加门禁卡」开始</string>
     <string name="hce_cards_section">我的门禁卡</string>
     <string name="hce_cards_count">%1$d 张</string>
-    <string name="hce_cards_tip">点击卡片设为当前使用；「⋮」可复制公钥、导出登记包、编辑或删除</string>
+    <string name="hce_cards_tip">点击卡片设为当前使用；「⋮」可复制公钥、导出登记包、编辑或删除\n已开启只读 NDEF：普通 NFC/iPhone 可读取卡号、keyId 与名称</string>
     <string name="hce_add_card_button">＋ 添加门禁卡</string>
     <string name="hce_menu_more">更多操作</string>
     <string name="hce_menu_set_active">设为当前使用</string>

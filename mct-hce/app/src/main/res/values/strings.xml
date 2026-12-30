@@ -752,7 +752,7 @@
     <string name="hce_read_card_bad">Only 4-byte UID MIFARE Classic cards are supported</string>
     <string name="hce_nfc_unavailable">NFC is disabled or unsupported</string>
     <string name="hce_service_desc">HCE access credential</string>
-    <string name="hce_aid_group_desc">Access credential AID</string>
+    <string name="hce_aid_group_desc">Access credential and read-only NDEF</string>
 
     <!-- HCE credential UI refresh strings -->
     <string name="hce_current_label">Currently in use</string>
@@ -762,7 +762,7 @@
     <string name="hce_hero_empty_meta">Tap "Add card" to get started</string>
     <string name="hce_cards_section">My access cards</string>
     <string name="hce_cards_count">%1$d card(s)</string>
-    <string name="hce_cards_tip">Tap a card to use it; tap "⋮" to copy its public key, export registration, edit or delete.</string>
+    <string name="hce_cards_tip">Tap a card to use it; tap "⋮" to copy its public key, export registration, edit or delete.\nRead-only NDEF is enabled: NFC readers / iPhone can read card number, keyId and name.</string>
     <string name="hce_add_card_button">+ Add card</string>
     <string name="hce_menu_more">More actions</string>
     <string name="hce_menu_set_active">Use this card</string>

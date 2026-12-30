@@ -42,6 +42,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -1481,6 +1482,54 @@ public class HceCredentialActivity extends AppCompatActivity {
                         out.append("CHALLENGE -> ").append(CredentialStore.toHex(challengeResp))
                                 .append("  [FAIL]\n");
                     }
+
+                    // NDEF Type 4 Tag 只读模拟自检：选择 AID -> 读 CC -> 选择 NDEF 文件 -> 分块读完整消息
+                    NdefEmulator ndef = new NdefEmulator();
+                    byte[] ndefSelResp = ndef.process(ctx, NdefEmulator.selectAidApdu());
+                    boolean ndefOk = HceProtocol.isSwOk(ndefSelResp) && ndefSelResp.length == 2;
+                    String ndefDetail;
+                    if (ndefOk) {
+                        byte[] ccSelResp = ndef.process(ctx, new byte[] {
+                                0x00, (byte) 0xA4, 0x00, 0x0C, 0x02, (byte) 0xE1, 0x03 });
+                        byte[] ccResp = ndef.process(ctx, NdefEmulator.readBinaryApdu(0, 15));
+                        boolean ccOk = HceProtocol.isSwOk(ccSelResp) && HceProtocol.isSwOk(ccResp)
+                                && ccResp.length == 17 && (ccResp[0] & 0xFF) == 0x00
+                                && (ccResp[1] & 0xFF) == 0x0F;
+                        byte[] ndefFileSelResp = ndef.process(ctx, new byte[] {
+                                0x00, (byte) 0xA4, 0x00, 0x0C, 0x02, (byte) 0xE1, 0x04 });
+                        byte[] nlenResp = ndef.process(ctx, NdefEmulator.readBinaryApdu(0, 2));
+                        boolean nlenOk = HceProtocol.isSwOk(ndefFileSelResp)
+                                && HceProtocol.isSwOk(nlenResp) && nlenResp.length == 4;
+                        int nlen = nlenOk ? (((nlenResp[0] & 0xFF) << 8) | (nlenResp[1] & 0xFF)) : 0;
+                        boolean readOk = nlenOk && nlen > 0 && nlen <= 253;
+                        ByteArrayOutputStream msgBuf = new ByteArrayOutputStream();
+                        int off = 2;
+                        while (readOk && off < 2 + nlen) {
+                            int chunk = Math.min(0x3B, 2 + nlen - off);
+                            byte[] part = ndef.process(ctx, NdefEmulator.readBinaryApdu(off, chunk));
+                            if (!HceProtocol.isSwOk(part) || part.length <= 2) {
+                                readOk = false;
+                                break;
+                            }
+                            int dataLen = part.length - 2;
+                            msgBuf.write(part, 0, dataLen);
+                            off += dataLen;
+                        }
+                        byte[] defMsg = msgBuf.toByteArray();
+                        String defText = new String(defMsg, StandardCharsets.UTF_8);
+                        boolean msgOk = readOk && defMsg.length == nlen && defMsg.length >= 7
+                                && (defMsg[0] & 0xFF) == 0xD1 && defMsg[3] == 'T'
+                                && defText.contains(active.cardNo);
+                        ndefOk = ccOk && nlenOk && msgOk;
+                        ndefDetail = "len=" + nlen + ", cardNo="
+                                + (defText.contains(active.cardNo) ? "OK" : "MISSING");
+                    } else {
+                        ndefDetail = "select failed";
+                    }
+                    out.append("NDEF      -> ").append(ndefDetail)
+                            .append(ndefOk ? "  [OK]\n" : "  [FAIL]\n");
+                    allOk &= ndefOk;
+
                     out.insert(0, "APDU self-test [" + active.name + " / " + active.cardNo
                             + "]: " + (allOk ? "ALL PASS" : "FAILED") + "\n");
                     out.append("nonce: ").append(CredentialStore.toHex(TEST_NONCE)).append('\n');
